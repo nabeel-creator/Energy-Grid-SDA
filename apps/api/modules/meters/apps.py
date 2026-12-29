@@ -1,0 +1,8 @@
+"""AppConfig for meters module (Meter Data Management)."""
+
+from django.apps import AppConfig
+
+
+class MetersConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "modules.meters"

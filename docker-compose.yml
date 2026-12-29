@@ -1,0 +1,228 @@
+# ==============================================================================
+# National Energy Grid Management and Demand Response Platform
+# Local Development & Academic Simulation Compose Stack
+#
+# Usage:
+#   Start core stack:        docker compose up --build -d
+#   Start with monitoring:   docker compose --profile monitoring up --build -d
+#   Stop all services:       docker compose --profile monitoring down
+# ==============================================================================
+
+services:
+  postgres:
+    image: timescale/timescaledb:2.17.2-pg16
+    container_name: neg-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-national_energy_grid}
+      POSTGRES_USER: ${POSTGRES_USER:-grid_app_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_dev_only}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/database/init-timescaledb.sql:/docker-entrypoint-initdb.d/01-timescaledb.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-grid_app_user} -d ${POSTGRES_DB:-national_energy_grid}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app_net
+
+  redpanda:
+    image: redpandadata/redpanda:v24.2.12
+    container_name: neg-redpanda
+    restart: unless-stopped
+    command:
+      - redpanda
+      - start
+      - --kafka-addr
+      - internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr
+      - internal://redpanda:9092,external://localhost:19092
+      - --pandaproxy-addr
+      - internal://0.0.0.0:8082,external://0.0.0.0:18082
+      - --advertise-pandaproxy-addr
+      - internal://redpanda:8082,external://localhost:18082
+      - --schema-registry-addr
+      - internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --rpc-addr
+      - redpanda:33145
+      - --advertise-rpc-addr
+      - redpanda:33145
+      - --mode
+      - dev-container
+      - --smp
+      - "1"
+      - --default-log-level=info
+    ports:
+      - "19092:19092"
+      - "9644:9644"
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true'"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    networks:
+      - app_net
+
+  redis:
+    image: redis:7.4.2-alpine
+    container_name: neg-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app_net
+
+  scada-simulator:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/scada-simulator.Dockerfile
+    container_name: neg-scada-simulator
+    restart: unless-stopped
+    environment:
+      SIMULATION_MODE: "simulated"
+    # Isolated simulated control network: NO host ports exposed.
+    networks:
+      - control_sim_net
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    container_name: neg-api
+    restart: unless-stopped
+    environment:
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.development}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-replace-with-a-long-random-secret-key-for-local-dev}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-True}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,api}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      POSTGRES_DB: ${POSTGRES_DB:-national_energy_grid}
+      POSTGRES_USER: ${POSTGRES_USER:-grid_app_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_dev_only}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
+      REDPANDA_INTERNAL_BROKERS: redpanda:9092
+      SIMULATION_MODE: ${SIMULATION_MODE:-simulated}
+      SIMULATOR_CONTROL_ENDPOINT: http://scada-simulator:8090
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app_net
+      - control_sim_net
+
+  meter-consumer:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    container_name: neg-meter-consumer
+    restart: unless-stopped
+    command: ["python", "manage.py", "consume_meter_events"]
+    environment:
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.development}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-replace-with-a-long-random-secret-key-for-local-dev}
+      POSTGRES_DB: ${POSTGRES_DB:-national_energy_grid}
+      POSTGRES_USER: ${POSTGRES_USER:-grid_app_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_dev_only}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDPANDA_INTERNAL_BROKERS: redpanda:9092
+      SIMULATION_MODE: ${SIMULATION_MODE:-simulated}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+    networks:
+      - app_net
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-National Energy Grid Platform}
+    container_name: neg-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - app_net
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: neg-prometheus
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    volumes:
+      - ./infrastructure/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    networks:
+      - app_net
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: neg-grafana
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change_me_grafana_local}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infrastructure/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - app_net
+
+volumes:
+  postgres_data:
+  redpanda_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  app_net:
+    driver: bridge
+  control_sim_net:
+    driver: bridge
+    internal: true

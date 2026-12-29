@@ -1,0 +1,14 @@
+# Runtime dependencies for the Django modular monolith API
+Django>=5.1,<5.2
+djangorestframework>=3.15,<3.16
+djangorestframework-simplejwt>=5.4,<5.6
+django-cors-headers>=4.6,<4.7
+psycopg[binary]>=3.2,<3.3
+pydantic>=2.9,<2.11
+networkx>=3.4,<3.5
+redis>=5.2,<5.3
+confluent-kafka>=2.6,<2.9
+scikit-learn>=1.5,<1.7
+numpy>=2.0,<2.3
+ortools>=9.11,<9.13
+gunicorn>=23.0,<24.0

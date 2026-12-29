@@ -1,0 +1,2 @@
+# Grid Asset Registry module
+

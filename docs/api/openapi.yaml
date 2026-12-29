@@ -1,0 +1,128 @@
+openapi: 3.1.0
+info:
+  title: National Energy Grid Management and Demand Response Platform API
+  version: 0.1.0-skeleton
+  description: >
+    OpenAPI specification skeleton for Project 26 (Software Design and Architecture).
+    All domain endpoints are Phase 0 placeholders; business logic is not implemented yet.
+    Simulated academic environment only — never connect to real grid infrastructure.
+
+servers:
+  - url: http://localhost:8000
+    description: Local Docker Compose / Django development server
+
+paths:
+  /api/health/:
+    get:
+      summary: Service health and simulation boundary check
+      operationId: getHealth
+      tags: [System]
+      responses:
+        "200":
+          description: Service is healthy and running in simulated mode
+
+  /api/meters/readings:
+    post:
+      summary: Ingest synthetic smart meter readings (Planned)
+      operationId: ingestMeterReadings
+      tags: [Meters]
+      responses:
+        "202":
+          description: Meter reading accepted for asynchronous processing
+        "501":
+          description: Not implemented (Phase 0 placeholder)
+
+  /api/grid/topology:
+    get:
+      summary: Retrieve current simulated grid topology graph (Planned)
+      operationId: getGridTopology
+      tags: [Topology]
+      responses:
+        "200":
+          description: Grid topology nodes and edges
+        "501":
+          description: Not implemented (Phase 0 placeholder)
+
+  /api/forecasts/load:
+    get:
+      summary: Retrieve load and DER generation forecasts (Planned)
+      operationId: getLoadForecasts
+      tags: [Forecasting]
+      responses:
+        "200":
+          description: Forecasted load time series
+        "501":
+          description: Not implemented (Phase 0 placeholder)
+
+  /api/outages:
+    post:
+      summary: Report or register a simulated outage event (Planned)
+      operationId: createOutage
+      tags: [Outages]
+      responses:
+        "201":
+          description: Outage created
+        "501":
+          description: Not implemented (Phase 0 placeholder)
+
+  /api/outages/{id}/restoration-plan:
+    post:
+      summary: Generate capacity-constrained restoration plan for an outage (Planned)
+      operationId: createRestorationPlan
+      tags: [Restoration]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Restoration plan generated
+        "501":
+          description: Not implemented (Phase 0 placeholder)
+
+  /api/demand-response/events:
+    post:
+      summary: Create and allocate a simulated demand response event (Planned)
+      operationId: createDemandResponseEvent
+      tags: [DemandResponse]
+      responses:
+        "201":
+          description: Demand response event scheduled
+        "501":
+          description: Not implemented (Phase 0 placeholder)
+
+  /api/customers/{id}/bills:
+    get:
+      summary: Retrieve customer electricity bills under dynamic tariffs (Planned)
+      operationId: getCustomerBills
+      tags: [Billing]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of customer bills
+        "501":
+          description: Not implemented (Phase 0 placeholder)
+
+  /api/der/units/{id}/dispatch:
+    post:
+      summary: Dispatch a simulated solar or battery DER unit (Planned)
+      operationId: dispatchDerUnit
+      tags: [DER]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Simulated dispatch command queued after safety validation
+        "501":
+          description: Not implemented (Phase 0 placeholder)

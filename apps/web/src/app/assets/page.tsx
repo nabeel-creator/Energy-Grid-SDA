@@ -1,8 +1,11 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Server } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
+import { DashboardCard } from "@/components/ui/DashboardCard";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   createCustomer,
@@ -43,7 +46,6 @@ export default function GridAssetsPage() {
   const [error, setError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
-  // Simple create/edit form state
   const [editingId, setEditingId] = useState<number | null>(null);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
@@ -171,329 +173,369 @@ export default function GridAssetsPage() {
     }
   }
 
+  const counts: Record<AssetTab, number> = {
+    substations: substations.length,
+    feeders: feeders.length,
+    transformers: transformers.length,
+    customers: customers.length,
+  };
+
   return (
-    <AppShell title="Grid Assets">
-      <div className="space-y-6">
+    <AppShell
+      title="Grid Assets"
+      greeting="Distribution Registry · 5-Tier Hierarchy"
+      headerActionLabel={`Add ${tab.slice(0, -1)}`}
+      onHeaderAction={openCreateForm}
+    >
+      <div className="p-4 space-y-4">
+        {/* Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {(["substations", "feeders", "transformers", "customers"] as AssetTab[]).map(
-              (t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => {
-                    setTab(t);
-                    setFormOpen(false);
-                  }}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold capitalize ${
-                    tab === t
-                      ? "bg-emerald-600 text-white"
-                      : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
-                  }`}
-                >
-                  {t}
-                </button>
-              ),
+              (t) => {
+                const active = tab === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setTab(t);
+                      setFormOpen(false);
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-colors"
+                    style={{
+                      fontFamily: "var(--font-syne)",
+                      background: active ? "var(--text)" : "var(--bg-1)",
+                      color: active ? "var(--bg)" : "var(--text-2)",
+                      border: `1px solid ${active ? "var(--text)" : "var(--border)"}`,
+                    }}
+                  >
+                    {t}
+                    <span className="font-mono text-[10px] opacity-75">{counts[t]}</span>
+                  </button>
+                );
+              },
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={openCreateForm}
-            className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
-          >
-            + Add {tab.slice(0, -1)}
-          </button>
-        </div>
-
-        <div className="flex flex-wrap gap-3">
-          <input
-            type="search"
-            placeholder="Search by code or name..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-64 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
-          />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
-          >
-            <option value="">All statuses</option>
-            <option value="active">Active</option>
-            <option value="maintenance">Maintenance</option>
-            <option value="inactive">Inactive</option>
-          </select>
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="search"
+              placeholder="Search code or name..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-8 w-56 px-3 text-[12px]"
+            />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="h-8 px-2.5 text-[12px]"
+            >
+              <option value="">All statuses</option>
+              <option value="active">Active</option>
+              <option value="maintenance">Maintenance</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
         </div>
 
         {error ? (
-          <div className="rounded-lg border border-rose-800 bg-rose-950/40 p-3 text-xs text-rose-300">
+          <div
+            className="rounded-xl p-3 text-[12px]"
+            style={{
+              background: "rgba(239, 68, 68, 0.08)",
+              border: "1px solid var(--danger)",
+              color: "var(--danger)",
+            }}
+          >
             {error}
           </div>
         ) : null}
 
         {formOpen ? (
-          <form
-            onSubmit={handleSubmit}
-            className="grid gap-3 rounded-lg border border-slate-800 bg-slate-900/70 p-4 sm:grid-cols-2 lg:grid-cols-3"
+          <DashboardCard
+            title={editingId ? `Edit ${tab.slice(0, -1)}` : `New ${tab.slice(0, -1)}`}
+            colSpan="md:col-span-12"
           >
-            <div>
-              <label className="block text-xs text-slate-400">
-                {tab === "customers" ? "Customer Number" : "Code"}
-              </label>
-              <input
-                required
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs text-slate-400">
-                {tab === "customers" ? "Display Name" : "Name"}
-              </label>
-              <input
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
-              />
-            </div>
-
-            {tab === "substations" ? (
+            <form
+              onSubmit={handleSubmit}
+              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            >
               <div>
-                <label className="block text-xs text-slate-400">Region</label>
-                <input
-                  required
-                  value={region}
-                  onChange={(e) => setRegion(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
-                />
-              </div>
-            ) : (
-              <div>
-                <label className="block text-xs text-slate-400">
-                  {tab === "feeders"
-                    ? "Substation"
-                    : tab === "transformers"
-                      ? "Feeder"
-                      : "Transformer"}
-                </label>
-                <select
-                  required
-                  value={parentId}
-                  onChange={(e) => setParentId(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
-                >
-                  <option value="">Select parent...</option>
-                  {tab === "feeders" &&
-                    substations.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.code} - {s.name}
-                      </option>
-                    ))}
-                  {tab === "transformers" &&
-                    feeders.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.code} - {f.name}
-                      </option>
-                    ))}
-                  {tab === "customers" &&
-                    transformers.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.code} - {t.name}
-                      </option>
-                    ))}
-                </select>
-              </div>
-            )}
-
-            {tab === "customers" ? (
-              <div>
-                <label className="block text-xs text-slate-400">Category</label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as CustomerCategory)}
-                  className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
-                >
-                  <option value="residential">Residential</option>
-                  <option value="commercial">Commercial</option>
-                  <option value="industrial">Industrial</option>
-                </select>
-              </div>
-            ) : (
-              <div>
-                <label className="block text-xs text-slate-400">
-                  {tab === "transformers" ? "Rated Capacity (kVA)" : "Capacity (MW)"}
+                <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                  {tab === "customers" ? "Customer Number" : "Code"}
                 </label>
                 <input
                   required
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={capacity}
-                  onChange={(e) => setCapacity(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  className="w-full h-8 px-2.5"
                 />
               </div>
-            )}
 
-            <div>
-              <label className="block text-xs text-slate-400">Status</label>
-              <select
-                value={assetStatus}
-                onChange={(e) => setAssetStatus(e.target.value as AssetStatus)}
-                className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
-              >
-                <option value="active">Active</option>
-                <option value="maintenance">Maintenance</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </div>
+              <div>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                  {tab === "customers" ? "Display Name" : "Name"}
+                </label>
+                <input
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full h-8 px-2.5"
+                />
+              </div>
 
-            <div className="flex items-end gap-2">
-              <button
-                type="submit"
-                className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
-              >
-                {editingId ? "Update" : "Create"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormOpen(false)}
-                className="rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
+              {tab === "substations" ? (
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                    Region
+                  </label>
+                  <input
+                    required
+                    value={region}
+                    onChange={(e) => setRegion(e.target.value)}
+                    className="w-full h-8 px-2.5"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                    {tab === "feeders"
+                      ? "Substation"
+                      : tab === "transformers"
+                        ? "Feeder"
+                        : "Transformer"}
+                  </label>
+                  <select
+                    required
+                    value={parentId}
+                    onChange={(e) => setParentId(e.target.value)}
+                    className="w-full h-8 px-2.5"
+                  >
+                    <option value="">Select parent...</option>
+                    {tab === "feeders" &&
+                      substations.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.code} - {s.name}
+                        </option>
+                      ))}
+                    {tab === "transformers" &&
+                      feeders.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.code} - {f.name}
+                        </option>
+                      ))}
+                    {tab === "customers" &&
+                      transformers.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.code} - {t.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
+
+              {tab === "customers" ? (
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                    Category
+                  </label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as CustomerCategory)}
+                    className="w-full h-8 px-2.5"
+                  >
+                    <option value="residential">Residential</option>
+                    <option value="commercial">Commercial</option>
+                    <option value="industrial">Industrial</option>
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                    {tab === "transformers" ? "Rated Capacity (kVA)" : "Capacity (MW)"}
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={capacity}
+                    onChange={(e) => setCapacity(e.target.value)}
+                    className="w-full h-8 px-2.5 font-mono"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                  Status
+                </label>
+                <select
+                  value={assetStatus}
+                  onChange={(e) => setAssetStatus(e.target.value as AssetStatus)}
+                  className="w-full h-8 px-2.5"
+                >
+                  <option value="active">Active</option>
+                  <option value="maintenance">Maintenance</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+
+              <div className="flex items-end gap-2">
+                <button
+                  type="submit"
+                  className="h-8 rounded-lg px-4 text-xs font-bold transition-opacity hover:opacity-85"
+                  style={{
+                    background: "var(--text)",
+                    color: "var(--bg)",
+                    fontFamily: "var(--font-syne)",
+                  }}
+                >
+                  {editingId ? "Update" : "Create"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFormOpen(false)}
+                  className="h-8 rounded-lg px-3 text-xs font-medium hover:bg-[var(--bg-3)]"
+                  style={{ border: "1px solid var(--border-2)", color: "var(--text-2)" }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </DashboardCard>
         ) : null}
 
-        {loading ? (
-          <p className="text-sm text-slate-400">Loading {tab}...</p>
-        ) : (
-          <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-900/60">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800 text-slate-400">
-                <tr>
-                  <th className="px-4 py-2.5">Code / ID</th>
-                  <th className="px-4 py-2.5">Name</th>
-                  <th className="px-4 py-2.5">
-                    {tab === "substations"
-                      ? "Region"
-                      : tab === "customers"
-                        ? "Transformer"
-                        : "Parent"}
-                  </th>
-                  <th className="px-4 py-2.5">
-                    {tab === "customers"
-                      ? "Category"
-                      : tab === "transformers"
-                        ? "Rated kVA"
-                        : "Capacity MW"}
-                  </th>
-                  <th className="px-4 py-2.5">Status</th>
-                  <th className="px-4 py-2.5">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/70">
-                {tab === "substations" &&
-                  substations.map((s) => (
-                    <tr key={s.id}>
-                      <td className="px-4 py-2.5 font-mono text-slate-200">{s.code}</td>
-                      <td className="px-4 py-2.5 text-slate-200">{s.name}</td>
-                      <td className="px-4 py-2.5 text-slate-300">{s.region}</td>
-                      <td className="px-4 py-2.5 font-mono text-slate-300">{s.capacity_mw}</td>
-                      <td className="px-4 py-2.5">
-                        <StatusBadge status={s.status} />
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(s)}
-                          className="text-emerald-400 hover:underline"
-                        >
-                          Edit
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                {tab === "feeders" &&
-                  feeders.map((f) => (
-                    <tr key={f.id}>
-                      <td className="px-4 py-2.5 font-mono text-slate-200">{f.code}</td>
-                      <td className="px-4 py-2.5 text-slate-200">{f.name}</td>
-                      <td className="px-4 py-2.5 font-mono text-slate-300">{f.substation_code}</td>
-                      <td className="px-4 py-2.5 font-mono text-slate-300">{f.capacity_mw}</td>
-                      <td className="px-4 py-2.5">
-                        <StatusBadge status={f.status} />
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(f)}
-                          className="text-emerald-400 hover:underline"
-                        >
-                          Edit
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                {tab === "transformers" &&
-                  transformers.map((t) => (
-                    <tr key={t.id}>
-                      <td className="px-4 py-2.5 font-mono text-slate-200">{t.code}</td>
-                      <td className="px-4 py-2.5 text-slate-200">{t.name}</td>
-                      <td className="px-4 py-2.5 font-mono text-slate-300">{t.feeder_code}</td>
-                      <td className="px-4 py-2.5 font-mono text-slate-300">
-                        {t.rated_capacity_kva}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <StatusBadge status={t.status} />
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(t)}
-                          className="text-emerald-400 hover:underline"
-                        >
-                          Edit
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                {tab === "customers" &&
-                  customers.map((c) => (
-                    <tr key={c.id}>
-                      <td className="px-4 py-2.5 font-mono text-slate-200">
-                        {c.customer_number}
-                      </td>
-                      <td className="px-4 py-2.5 text-slate-200">{c.display_name}</td>
-                      <td className="px-4 py-2.5 font-mono text-slate-300">
-                        {c.transformer_code}
-                      </td>
-                      <td className="px-4 py-2.5 capitalize text-slate-300">
-                        {c.customer_category}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <StatusBadge status={c.status} />
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(c)}
-                          className="text-emerald-400 hover:underline"
-                        >
-                          Edit
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DashboardCard
+          title={tab.charAt(0).toUpperCase() + tab.slice(1)}
+          subtitle={`${counts[tab]} record(s)`}
+          colSpan="md:col-span-12"
+          noPadding
+        >
+          {loading ? (
+            <p className="p-4 text-[12px] font-mono" style={{ color: "var(--text-3)" }}>
+              Loading {tab}...
+            </p>
+          ) : counts[tab] === 0 ? (
+            <div className="p-4">
+              <EmptyState
+                icon={<Server className="w-5 h-5" />}
+                title={`No ${tab} found`}
+                description="Adjust your search/filter criteria or create a new grid asset."
+              />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="orbit-table w-full text-left">
+                <thead>
+                  <tr>
+                    <th>Code / ID</th>
+                    <th>Name</th>
+                    <th>
+                      {tab === "substations"
+                        ? "Region"
+                        : tab === "customers"
+                          ? "Transformer"
+                          : "Parent"}
+                    </th>
+                    <th>
+                      {tab === "customers"
+                        ? "Category"
+                        : tab === "transformers"
+                          ? "Rated kVA"
+                          : "Capacity MW"}
+                    </th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tab === "substations" &&
+                    substations.map((s) => (
+                      <tr key={s.id}>
+                        <td className="font-mono font-medium" style={{ color: "var(--text)" }}>{s.code}</td>
+                        <td style={{ color: "var(--text)" }}>{s.name}</td>
+                        <td>{s.region}</td>
+                        <td className="font-mono">{s.capacity_mw}</td>
+                        <td><StatusBadge status={s.status} /></td>
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() => openEdit(s)}
+                            className="text-[11px] font-semibold underline-offset-2 hover:underline"
+                            style={{ color: "var(--text)" }}
+                          >
+                            Edit
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  {tab === "feeders" &&
+                    feeders.map((f) => (
+                      <tr key={f.id}>
+                        <td className="font-mono font-medium" style={{ color: "var(--text)" }}>{f.code}</td>
+                        <td style={{ color: "var(--text)" }}>{f.name}</td>
+                        <td className="font-mono">{f.substation_code}</td>
+                        <td className="font-mono">{f.capacity_mw}</td>
+                        <td><StatusBadge status={f.status} /></td>
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() => openEdit(f)}
+                            className="text-[11px] font-semibold underline-offset-2 hover:underline"
+                            style={{ color: "var(--text)" }}
+                          >
+                            Edit
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  {tab === "transformers" &&
+                    transformers.map((t) => (
+                      <tr key={t.id}>
+                        <td className="font-mono font-medium" style={{ color: "var(--text)" }}>{t.code}</td>
+                        <td style={{ color: "var(--text)" }}>{t.name}</td>
+                        <td className="font-mono">{t.feeder_code}</td>
+                        <td className="font-mono">{t.rated_capacity_kva}</td>
+                        <td><StatusBadge status={t.status} /></td>
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() => openEdit(t)}
+                            className="text-[11px] font-semibold underline-offset-2 hover:underline"
+                            style={{ color: "var(--text)" }}
+                          >
+                            Edit
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  {tab === "customers" &&
+                    customers.map((c) => (
+                      <tr key={c.id}>
+                        <td className="font-mono font-medium" style={{ color: "var(--text)" }}>{c.customer_number}</td>
+                        <td style={{ color: "var(--text)" }}>{c.display_name}</td>
+                        <td className="font-mono">{c.transformer_code}</td>
+                        <td className="capitalize">{c.customer_category}</td>
+                        <td><StatusBadge status={c.status} /></td>
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() => openEdit(c)}
+                            className="text-[11px] font-semibold underline-offset-2 hover:underline"
+                            style={{ color: "var(--text)" }}
+                          >
+                            Edit
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </DashboardCard>
       </div>
     </AppShell>
   );

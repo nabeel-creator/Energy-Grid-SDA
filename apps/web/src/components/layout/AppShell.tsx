@@ -1,39 +1,43 @@
 "use client";
 
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Lock } from "lucide-react";
 
-import { APP_ENV } from "@/lib/env";
+import { MobileBottomTabs } from "@/components/layout/MobileBottomTabs";
+import { MobileMenu } from "@/components/layout/MobileMenu";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { Topbar } from "@/components/layout/Topbar";
+import { DashboardHeader } from "@/components/ui/DashboardHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { fetchCurrentUser, logoutUser } from "@/services/auth";
 import type { UserProfile } from "@/types/api";
 
-const NAV_ITEMS = [
-  { href: "/", label: "Overview" },
-  { href: "/assets", label: "Grid Assets" },
-  { href: "/topology", label: "Grid Topology" },
-  { href: "/meters", label: "Smart Meters" },
-  { href: "/readings", label: "Meter Readings" },
-  { href: "/forecasting", label: "Load Forecasting" },
-  { href: "/outages", label: "Outage Management" },
-  { href: "/restoration", label: "Restoration Planning" },
-  { href: "/der", label: "DER Management" },
-  { href: "/demand-response", label: "Demand Response" },
-  { href: "/billing", label: "Tariff & Billing" },
-  { href: "/status", label: "System Status" },
-];
+interface AppShellProps {
+  title: string;
+  greeting?: string;
+  hideHeader?: boolean;
+  headerActionLabel?: string;
+  onHeaderAction?: () => void;
+  headerRightSlot?: ReactNode;
+  children: ReactNode;
+}
 
 export function AppShell({
   title,
+  greeting = "National Energy Grid · Simulated",
+  hideHeader = false,
+  headerActionLabel,
+  onHeaderAction,
+  headerRightSlot,
   children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+}: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -62,91 +66,69 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <div className="border-b border-emerald-900/60 bg-emerald-950/40 px-4 py-1.5 text-center text-xs font-medium text-emerald-300">
-        Simulated Academic Environment Only — No Real SCADA or Live Grid Connectivity
-      </div>
+    <div
+      className="flex h-screen overflow-hidden"
+      style={{ background: "var(--bg)", color: "var(--text)" }}
+    >
+      <Sidebar user={user} onLogout={handleLogout} />
 
-      <div className="mx-auto flex max-w-7xl flex-col md:flex-row">
-        <aside className="w-full border-b border-slate-800 bg-slate-900/40 p-4 md:min-h-[calc(100vh-2rem)] md:w-64 md:border-b-0 md:border-r">
-          <div className="mb-6">
-            <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
-              Project 26
-            </p>
-            <h2 className="mt-1 text-base font-bold text-white">
-              {APP_ENV.appName}
-            </h2>
-          </div>
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <Topbar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
 
-          <nav className="space-y-1" aria-label="Main navigation">
-            {NAV_ITEMS.map((item) => {
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`block rounded-md px-3 py-2 text-sm font-medium transition ${
-                    isActive
-                      ? "bg-emerald-600/20 text-emerald-300 border border-emerald-700/50"
-                      : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="mt-8 border-t border-slate-800 pt-4 text-xs">
-            {user ? (
-              <div className="space-y-2">
-                <p className="font-medium text-slate-200">{user.username}</p>
-                <p className="text-slate-400">
-                  {user.roles.length > 0 ? user.roles.join(", ") : "Superuser"}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full rounded border border-slate-700 bg-slate-800 px-3 py-1.5 text-left text-xs font-medium text-slate-200 hover:bg-slate-700"
-                >
-                  Sign out
-                </button>
-              </div>
-            ) : (
-              <Link
-                href="/login"
-                className="inline-block rounded bg-emerald-600 px-3 py-1.5 font-medium text-white hover:bg-emerald-500"
-              >
-                Sign in
-              </Link>
-            )}
-          </div>
-        </aside>
-
-        <main className="flex-1 p-6">
-          <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
-            <h1 className="text-2xl font-bold text-white">{title}</h1>
-          </header>
+        <main className="flex-1 overflow-y-auto overflow-x-hidden app-main">
+          {!hideHeader ? (
+            <DashboardHeader
+              title={title}
+              greeting={greeting}
+              actionLabel={headerActionLabel}
+              onAction={onHeaderAction}
+              rightSlot={headerRightSlot}
+            />
+          ) : null}
 
           {!authChecked ? (
-            <p className="text-sm text-slate-400">Checking session...</p>
-          ) : !user ? (
-            <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-6">
-              <p className="text-sm text-slate-300">
-                Authentication required to view operational grid data.
+            <div className="p-4 md:p-6">
+              <p className="text-[12px] font-mono" style={{ color: "var(--text-3)" }}>
+                Verifying session...
               </p>
-              <Link
-                href="/login"
-                className="mt-4 inline-block rounded bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500"
-              >
-                Sign in with Operator Account
-              </Link>
+            </div>
+          ) : !user ? (
+            <div className="p-4 md:p-6">
+              <EmptyState
+                icon={<Lock className="w-5 h-5" />}
+                title="Authentication required"
+                description="Sign in with an internal Grid Operator or Administrator account to access simulated grid telemetry and control surfaces."
+                action={
+                  <Link
+                    href="/login"
+                    className="inline-flex items-center rounded-lg px-4 py-2 text-xs font-bold transition-opacity hover:opacity-85"
+                    style={{
+                      background: "var(--text)",
+                      color: "var(--bg)",
+                      fontFamily: "var(--font-syne)",
+                    }}
+                  >
+                    Sign in
+                  </Link>
+                }
+              />
             </div>
           ) : (
             children
           )}
         </main>
       </div>
+
+      <MobileBottomTabs
+        mobileMenuOpen={mobileMenuOpen}
+        onToggleMenu={() => setMobileMenuOpen((v) => !v)}
+      />
+      <MobileMenu
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        user={user}
+        onLogout={handleLogout}
+      />
     </div>
   );
 }

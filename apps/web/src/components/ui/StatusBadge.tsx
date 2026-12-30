@@ -2,25 +2,61 @@ interface StatusBadgeProps {
   status: string;
 }
 
-const STYLES: Record<string, string> = {
-  active: "bg-emerald-950 text-emerald-300 border-emerald-800",
-  healthy: "bg-emerald-950 text-emerald-300 border-emerald-800",
-  maintenance: "bg-amber-950 text-amber-300 border-amber-800",
-  degraded: "bg-amber-950 text-amber-300 border-amber-800",
-  inactive: "bg-slate-800 text-slate-300 border-slate-700",
-  unhealthy: "bg-rose-950 text-rose-300 border-rose-800",
-  unknown: "bg-slate-800 text-slate-300 border-slate-700",
+type Tone = "success" | "warning" | "danger" | "neutral";
+
+const TONE_MAP: Record<string, Tone> = {
+  active: "success",
+  healthy: "success",
+  executed: "success",
+  approved: "success",
+  resolved: "success",
+  issued: "success",
+  paid: "success",
+  completed: "success",
+  maintenance: "warning",
+  degraded: "warning",
+  scheduled: "warning",
+  draft: "warning",
+  confirmed: "warning",
+  restoration_planned: "warning",
+  allocated: "warning",
+  unhealthy: "danger",
+  rejected: "danger",
+  infeasible: "danger",
+  cancelled: "danger",
+  superseded: "neutral",
+  inactive: "neutral",
+  unknown: "neutral",
+  detected: "danger",
+};
+
+const TONE_COLOR: Record<Tone, string> = {
+  success: "var(--success)",
+  warning: "var(--warning)",
+  danger: "var(--danger)",
+  neutral: "var(--text-2)",
 };
 
 export function StatusBadge({ status }: StatusBadgeProps) {
   const normalized = status.toLowerCase();
-  const cls = STYLES[normalized] ?? "bg-slate-800 text-slate-300 border-slate-700";
+  const tone = TONE_MAP[normalized] ?? "neutral";
+  const color = TONE_COLOR[tone];
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${cls}`}
+      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap"
+      style={{
+        fontFamily: "var(--font-syne)",
+        background: "var(--bg-2)",
+        border: "1px solid var(--border)",
+        color,
+      }}
     >
-      {status}
+      <span
+        className="h-1.5 w-1.5 rounded-full shrink-0"
+        style={{ background: color }}
+      />
+      {status.replaceAll("_", " ")}
     </span>
   );
 }

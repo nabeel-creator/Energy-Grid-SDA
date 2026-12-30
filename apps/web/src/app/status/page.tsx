@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CheckCircle, Cpu, AlertTriangle } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
+import { DashboardCard } from "@/components/ui/DashboardCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { TodayGlance } from "@/components/ui/TodayGlance";
 import { fetchSystemStatus } from "@/services/system";
 import type { SystemStatusResponse } from "@/types/api";
 
@@ -29,43 +32,70 @@ export default function SystemStatusPage() {
     loadStatus();
   }, [loadStatus]);
 
-  return (
-    <AppShell title="System Status">
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-slate-400">
-            Live dependency verification reported by the backend API.
-          </p>
-          <button
-            type="button"
-            onClick={loadStatus}
-            className="rounded border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
-          >
-            Re-check Dependencies
-          </button>
-        </div>
+  const entries = statusData ? Object.entries(statusData.dependencies) : [];
+  const healthyCount = entries.filter(([, d]) => d.status === "healthy").length;
 
+  return (
+    <AppShell
+      title="System Status"
+      greeting="Live Dependency Probes · Verified Runtime State"
+      headerActionLabel="Re-check"
+      onHeaderAction={loadStatus}
+    >
+      {statusData ? (
+        <TodayGlance
+          label="Health"
+          pills={[
+            {
+              icon: healthyCount === entries.length ? <CheckCircle size={12} /> : <AlertTriangle size={12} />,
+              label: "healthy",
+              value: `${healthyCount}/${entries.length}`,
+              accent:
+                healthyCount === entries.length
+                  ? "success"
+                  : healthyCount === 0
+                    ? "danger"
+                    : "warning",
+            },
+            {
+              icon: <Cpu size={12} />,
+              label: "mode",
+              value: statusData.simulation_mode,
+              accent: "success",
+            },
+          ]}
+        />
+      ) : null}
+
+      <div className="p-4">
         {error ? (
-          <div className="rounded-lg border border-rose-800 bg-rose-950/40 p-4 text-sm text-rose-300">
+          <div
+            className="rounded-xl p-4 text-[12px]"
+            style={{
+              background: "rgba(239, 68, 68, 0.08)",
+              border: "1px solid var(--danger)",
+              color: "var(--danger)",
+            }}
+          >
             {error}
           </div>
         ) : loading ? (
-          <p className="text-sm text-slate-400">Checking dependencies...</p>
+          <p className="text-[12px] font-mono" style={{ color: "var(--text-3)" }}>
+            Checking live dependencies...
+          </p>
         ) : statusData ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {Object.entries(statusData.dependencies).map(([key, dep]) => (
-              <div
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+            {entries.map(([key, dep]) => (
+              <DashboardCard
                 key={key}
-                className="rounded-lg border border-slate-800 bg-slate-900/60 p-4"
+                title={key.replaceAll("_", " ").toUpperCase()}
+                colSpan="md:col-span-6"
+                headerRight={<StatusBadge status={dep.status} />}
               >
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold uppercase tracking-wide text-white">
-                    {key.replace("_", " ")}
-                  </h2>
-                  <StatusBadge status={dep.status} />
-                </div>
-                <p className="mt-2 text-xs text-slate-400">{dep.detail}</p>
-              </div>
+                <p className="font-mono text-[12px]" style={{ color: "var(--text-2)" }}>
+                  {dep.detail}
+                </p>
+              </DashboardCard>
             ))}
           </div>
         ) : null}

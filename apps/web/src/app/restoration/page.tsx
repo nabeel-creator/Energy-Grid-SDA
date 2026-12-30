@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Wrench } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
+import { DashboardCard } from "@/components/ui/DashboardCard";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { listOutages } from "@/services/outages";
 import {
@@ -83,15 +86,22 @@ export default function RestorationPlanningPage() {
   }
 
   return (
-    <AppShell title="Restoration Planning">
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4 rounded-lg border border-slate-800 bg-slate-900/60 p-4">
+    <AppShell
+      title="Restoration Planning"
+      greeting="Greedy Baseline vs Google OR-Tools CP-SAT · Safety Gate"
+      headerActionLabel={busy ? "Computing..." : "Generate Plans"}
+      onHeaderAction={handleGenerate}
+    >
+      <div className="p-4 space-y-4">
+        <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="block text-xs text-slate-400">Filter / Target Outage</label>
+            <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+              Filter / Target Outage
+            </label>
             <select
               value={selectedOutageId}
               onChange={(e) => setSelectedOutageId(e.target.value)}
-              className="mt-1 rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
+              className="h-8 px-2.5 text-[12px]"
             >
               <option value="">All outages</option>
               {outages.map((o) => (
@@ -101,116 +111,141 @@ export default function RestorationPlanningPage() {
               ))}
             </select>
           </div>
-
-          <button
-            type="button"
-            disabled={busy || !selectedOutageId}
-            onClick={handleGenerate}
-            className="rounded bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
-          >
-            {busy ? "Computing..." : "Generate Greedy + OR-Tools Plans"}
-          </button>
         </div>
 
         {error ? (
-          <div className="rounded-lg border border-rose-800 bg-rose-950/40 p-3 text-xs text-rose-300">
+          <div
+            className="rounded-xl p-3 text-[12px]"
+            style={{
+              background: "rgba(239, 68, 68, 0.08)",
+              border: "1px solid var(--danger)",
+              color: "var(--danger)",
+            }}
+          >
             {error}
           </div>
         ) : null}
 
         {loading ? (
-          <p className="text-sm text-slate-400">Loading restoration plans...</p>
-        ) : plans.length === 0 ? (
-          <p className="text-sm text-slate-400">
-            No restoration plans generated yet. Select an outage and generate plans.
+          <p className="text-[12px] font-mono" style={{ color: "var(--text-3)" }}>
+            Loading restoration plans...
           </p>
+        ) : plans.length === 0 ? (
+          <EmptyState
+            icon={<Wrench className="w-5 h-5" />}
+            title="No restoration plans yet"
+            description="Select an outage above and click Generate Plans to compare Greedy and OR-Tools CP-SAT restoration."
+          />
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             {plans.map((p) => (
-              <div
+              <DashboardCard
                 key={p.id}
-                className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 space-y-3"
+                title={`Plan #${p.id} · ${p.algorithm.toUpperCase()}`}
+                subtitle={`Outage #${p.outage}`}
+                colSpan="md:col-span-6"
+                headerRight={<StatusBadge status={p.status} />}
               >
-                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                  <div>
-                    <span className="text-xs font-semibold uppercase text-emerald-400">
-                      {p.algorithm}
-                    </span>
-                    <h2 className="text-sm font-bold text-white">
-                      Plan #{p.id} (Outage #{p.outage})
-                    </h2>
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {[
+                      { label: "Restored Cust.", value: p.restored_customers_count },
+                      { label: "Restored Load", value: `${p.restored_demand_kw} kW`, accent: "var(--success)" },
+                      { label: "Switches", value: p.switching_operations_count },
+                      { label: "Utilization", value: `${p.capacity_utilization_pct}%` },
+                      {
+                        label: "Violations",
+                        value: p.capacity_violations,
+                        accent: p.capacity_violations === 0 ? "var(--success)" : "var(--danger)",
+                      },
+                      { label: "Compute Time", value: `${p.computation_time_ms} ms` },
+                    ].map((m) => (
+                      <div
+                        key={m.label}
+                        className="rounded-lg p-2"
+                        style={{
+                          background: "var(--bg-2)",
+                          border: "1px solid var(--border)",
+                        }}
+                      >
+                        <p
+                          className="text-[10px] uppercase tracking-wider"
+                          style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}
+                        >
+                          {m.label}
+                        </p>
+                        <p
+                          className="mt-0.5 font-mono text-[13px] font-semibold tabular-nums"
+                          style={{ color: m.accent ?? "var(--text)" }}
+                        >
+                          {m.value}
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                  <StatusBadge status={p.status} />
-                </div>
 
-                <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-                  <div>
-                    <p className="text-slate-400">Restored Customers</p>
-                    <p className="font-mono font-semibold text-white">
-                      {p.restored_customers_count}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-slate-400">Restored Demand</p>
-                    <p className="font-mono font-semibold text-emerald-300">
-                      {p.restored_demand_kw} kW
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-slate-400">Switches</p>
-                    <p className="font-mono text-white">{p.switching_operations_count}</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-400">Capacity Util.</p>
-                    <p className="font-mono text-white">{p.capacity_utilization_pct}%</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-400">Violations</p>
-                    <p className="font-mono text-white">{p.capacity_violations}</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-400">Compute Time</p>
-                    <p className="font-mono text-slate-300">{p.computation_time_ms} ms</p>
-                  </div>
-                </div>
-
-                {p.switching_orders.length > 0 ? (
-                  <div className="border-t border-slate-800 pt-2 text-xs">
-                    <p className="mb-1 font-medium text-slate-300">Switching Orders:</p>
-                    <ul className="space-y-1 text-slate-400">
-                      {p.switching_orders.map((so) => (
-                        <li key={so.id} className="font-mono">
-                          {so.sequence_number}. {so.action.toUpperCase()} {so.switch_code}
-                          {so.executed ? " ✓ executed" : ""}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-
-                <div className="flex gap-2 pt-2">
-                  {p.status === "draft" ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleApprove(p.id)}
-                      className="rounded bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-50"
+                  {p.switching_orders.length > 0 ? (
+                    <div
+                      className="rounded-lg p-2.5"
+                      style={{
+                        background: "var(--bg-2)",
+                        border: "1px solid var(--border)",
+                      }}
                     >
-                      Approve Plan
-                    </button>
+                      <p
+                        className="text-[10px] font-semibold uppercase tracking-wider mb-1"
+                        style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}
+                      >
+                        Switching Orders
+                      </p>
+                      <ul className="space-y-1 font-mono text-[11px]" style={{ color: "var(--text-2)" }}>
+                        {p.switching_orders.map((so) => (
+                          <li key={so.id}>
+                            {so.sequence_number}. {so.action.toUpperCase()} {so.switch_code}
+                            {so.executed ? (
+                              <span style={{ color: "var(--success)" }}> · executed</span>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   ) : null}
-                  {p.status === "approved" ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleExecute(p.id)}
-                      className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
-                    >
-                      Validate &amp; Execute (Simulated)
-                    </button>
-                  ) : null}
+
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {p.status === "draft" ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleApprove(p.id)}
+                        className="h-8 rounded-lg px-3.5 text-xs font-bold transition-opacity hover:opacity-85 disabled:opacity-40"
+                        style={{
+                          background: "var(--bg-3)",
+                          border: "1px solid var(--border-2)",
+                          color: "var(--text)",
+                          fontFamily: "var(--font-syne)",
+                        }}
+                      >
+                        Approve Plan
+                      </button>
+                    ) : null}
+                    {p.status === "approved" ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleExecute(p.id)}
+                        className="h-8 rounded-lg px-3.5 text-xs font-bold transition-opacity hover:opacity-85 disabled:opacity-40"
+                        style={{
+                          background: "var(--text)",
+                          color: "var(--bg)",
+                          fontFamily: "var(--font-syne)",
+                        }}
+                      >
+                        Validate &amp; Execute (Simulated)
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
+              </DashboardCard>
             ))}
           </div>
         )}

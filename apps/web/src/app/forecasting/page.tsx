@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { BarChart3 } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
+import { DashboardCard } from "@/components/ui/DashboardCard";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { StatCard } from "@/components/ui/StatCard";
 import { ApiError } from "@/lib/api-client";
 import { fetchLoadForecasts, generateLoadForecasts } from "@/services/forecasts";
@@ -47,6 +50,7 @@ export default function LoadForecastingPage() {
   }, [loadData]);
 
   async function handleGenerate() {
+    if (scope === "feeder" && !feederId) return;
     setGenerating(true);
     setError(null);
     try {
@@ -64,124 +68,131 @@ export default function LoadForecastingPage() {
   }
 
   return (
-    <AppShell title="Load Forecasting">
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-wrap items-end gap-3">
-            <div>
-              <label className="block text-xs text-slate-400">Forecast Scope</label>
-              <select
-                value={scope}
-                onChange={(e) => setScope(e.target.value as "grid" | "feeder")}
-                className="mt-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"
-              >
-                <option value="grid">Grid-wide</option>
-                <option value="feeder">Feeder-level</option>
-              </select>
-            </div>
-
-            {scope === "feeder" ? (
-              <div>
-                <label className="block text-xs text-slate-400">Feeder</label>
-                <select
-                  value={feederId}
-                  onChange={(e) => setFeederId(e.target.value)}
-                  className="mt-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"
-                >
-                  <option value="">Select feeder...</option>
-                  {feeders.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.code} - {f.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
+    <AppShell
+      title="Load Forecasting"
+      greeting="Chronological 80/20 · Baseline vs RandomForestRegressor"
+      headerActionLabel={generating ? "Generating..." : "Generate 24h"}
+      onHeaderAction={handleGenerate}
+    >
+      <div className="p-4 space-y-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+              Forecast Scope
+            </label>
+            <select
+              value={scope}
+              onChange={(e) => setScope(e.target.value as "grid" | "feeder")}
+              className="h-8 px-2.5 text-[12px]"
+            >
+              <option value="grid">Grid-wide</option>
+              <option value="feeder">Feeder-level</option>
+            </select>
           </div>
 
-          <button
-            type="button"
-            disabled={generating || (scope === "feeder" && !feederId)}
-            onClick={handleGenerate}
-            className="rounded-md bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
-          >
-            {generating ? "Training & Generating..." : "Generate 24h Forecast"}
-          </button>
+          {scope === "feeder" ? (
+            <div>
+              <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                Feeder
+              </label>
+              <select
+                value={feederId}
+                onChange={(e) => setFeederId(e.target.value)}
+                className="h-8 px-2.5 text-[12px]"
+              >
+                <option value="">Select feeder...</option>
+                {feeders.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.code} - {f.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
         </div>
 
         {error ? (
-          <div className="rounded-lg border border-amber-800 bg-amber-950/40 p-4 text-xs text-amber-200">
+          <div
+            className="rounded-xl p-3 text-[12px]"
+            style={{
+              background: "rgba(249, 115, 22, 0.08)",
+              border: "1px solid var(--warning)",
+              color: "var(--warning)",
+            }}
+          >
             {error}
           </div>
         ) : null}
 
         {loading ? (
-          <p className="text-sm text-slate-400">Loading forecast data...</p>
+          <p className="text-[12px] font-mono" style={{ color: "var(--text-3)" }}>
+            Loading forecast data...
+          </p>
         ) : data ? (
-          <>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             {data.evaluations.length > 0 ? (
-              <section>
-                <h2 className="mb-3 text-sm font-semibold text-slate-200">
-                  Model Evaluation (Chronological Holdout)
-                </h2>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {data.evaluations.slice(0, 2).map((ev) => (
-                    <StatCard
-                      key={ev.id}
-                      label={ev.model_version}
-                      value={`MAE ${ev.mae} kW`}
-                      hint={`RMSE: ${ev.rmse} kW${
-                        ev.mape_percent ? ` | MAPE: ${ev.mape_percent}%` : ""
-                      } (n=${ev.test_size})`}
-                    />
-                  ))}
-                </div>
-              </section>
+              <div className="col-span-1 md:col-span-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {data.evaluations.slice(0, 2).map((ev) => (
+                  <StatCard
+                    key={ev.id}
+                    label={ev.model_version}
+                    value={`${ev.mae} kW`}
+                    hint={`MAE | RMSE: ${ev.rmse} kW${ev.mape_percent ? ` | MAPE: ${ev.mape_percent}%` : ""} (n=${ev.test_size})`}
+                  />
+                ))}
+              </div>
             ) : null}
 
-            <section className="rounded-lg border border-slate-800 bg-slate-900/60 p-4">
-              <h2 className="mb-3 text-sm font-semibold text-slate-200">
-                Upcoming Load Predictions
-              </h2>
+            <DashboardCard
+              title="Upcoming Load Predictions"
+              subtitle="Hourly horizon (kW)"
+              colSpan="md:col-span-12"
+              noPadding
+            >
               {data.forecasts.length === 0 ? (
-                <p className="text-xs text-slate-400">
-                  No forecasts generated yet. At least 48 hourly meter reading intervals are
-                  required to train and evaluate the forecasting models.
-                </p>
+                <div className="p-4">
+                  <EmptyState
+                    icon={<BarChart3 className="w-5 h-5" />}
+                    title="No forecasts generated yet"
+                    description="At least 48 contiguous hourly meter reading intervals are required to train and evaluate the forecasting models without fabricating predictions."
+                  />
+                </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-800 text-slate-400">
+                  <table className="orbit-table w-full text-left">
+                    <thead>
                       <tr>
-                        <th className="py-2 pr-4">Forecast Time</th>
-                        <th className="py-2 pr-4">Predicted (kW)</th>
-                        <th className="py-2 pr-4">Actual (kW)</th>
-                        <th className="py-2 pr-4">Model Version</th>
+                        <th>Forecast Time</th>
+                        <th>Predicted (kW)</th>
+                        <th>Actual (kW)</th>
+                        <th>Model Version</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/70">
+                    <tbody>
                       {data.forecasts.slice(0, 24).map((f) => (
                         <tr key={f.id}>
-                          <td className="py-2 pr-4 text-slate-300">
+                          <td className="font-mono">
                             {new Date(f.forecast_timestamp).toLocaleString()}
                           </td>
-                          <td className="py-2 pr-4 font-mono text-emerald-300">
+                          <td className="font-mono font-semibold" style={{ color: "var(--success)" }}>
                             {f.predicted_demand_kw}
                           </td>
-                          <td className="py-2 pr-4 font-mono text-slate-300">
+                          <td className="font-mono">
                             {f.actual_demand_kw !== null && f.actual_demand_kw !== undefined
                               ? f.actual_demand_kw
                               : "—"}
                           </td>
-                          <td className="py-2 pr-4 font-mono text-slate-400">{f.model_version}</td>
+                          <td className="font-mono text-[11px]" style={{ color: "var(--text-3)" }}>
+                            {f.model_version}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               )}
-            </section>
-          </>
+            </DashboardCard>
+          </div>
         ) : null}
       </div>
     </AppShell>

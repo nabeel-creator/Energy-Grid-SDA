@@ -1,8 +1,11 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Sun } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
+import { DashboardCard } from "@/components/ui/DashboardCard";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   createDERUnit,
@@ -18,13 +21,11 @@ export default function DERManagementPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Create DER form
   const [name, setName] = useState("");
   const [unitType, setUnitType] = useState<"solar" | "battery">("solar");
   const [ratedPower, setRatedPower] = useState("100.00");
   const [batteryCap, setBatteryCap] = useState("200.00");
 
-  // Dispatch form
   const [selectedUnitId, setSelectedUnitId] = useState("");
   const [dispatchPower, setDispatchPower] = useState("50.00");
   const [durationHours, setDurationHours] = useState("1.00");
@@ -89,38 +90,43 @@ export default function DERManagementPage() {
   const selectedUnit = units.find((u) => String(u.id) === selectedUnitId);
 
   return (
-    <AppShell title="DER Management (Simulated Solar & Battery)">
-      <div className="space-y-6">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <form
-            onSubmit={handleCreateUnit}
-            className="space-y-3 rounded-lg border border-slate-800 bg-slate-900/60 p-4"
-          >
-            <h2 className="text-sm font-semibold text-white">Register Simulated DER Unit</h2>
+    <AppShell
+      title="DER Management"
+      greeting="Simulated Solar PV & Battery Storage"
+    >
+      <div className="p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+        <DashboardCard title="Register DER Unit" colSpan="md:col-span-6">
+          <form onSubmit={handleCreateUnit} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs text-slate-400">Unit Name</label>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                  Unit Name
+                </label>
                 <input
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g., Solar Array North-1"
-                  className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                  placeholder="Solar Array North-1"
+                  className="h-8 w-full px-2.5"
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-400">Type</label>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                  Type
+                </label>
                 <select
                   value={unitType}
                   onChange={(e) => setUnitType(e.target.value as "solar" | "battery")}
-                  className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                  className="h-8 w-full px-2.5"
                 >
                   <option value="solar">Solar PV</option>
                   <option value="battery">Battery Storage</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-slate-400">Rated Power (kW)</label>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                  Rated Power (kW)
+                </label>
                 <input
                   required
                   type="number"
@@ -128,12 +134,14 @@ export default function DERManagementPage() {
                   min="0.01"
                   value={ratedPower}
                   onChange={(e) => setRatedPower(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                  className="h-8 w-full px-2.5 font-mono"
                 />
               </div>
               {unitType === "battery" ? (
                 <div>
-                  <label className="block text-xs text-slate-400">Battery Capacity (kWh)</label>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                    Capacity (kWh)
+                  </label>
                   <input
                     required
                     type="number"
@@ -141,28 +149,36 @@ export default function DERManagementPage() {
                     min="0.01"
                     value={batteryCap}
                     onChange={(e) => setBatteryCap(e.target.value)}
-                    className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                    className="h-8 w-full px-2.5 font-mono"
                   />
                 </div>
               ) : null}
             </div>
             <button
               type="submit"
-              className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+              className="h-8 rounded-lg px-3.5 text-xs font-bold transition-opacity hover:opacity-85"
+              style={{
+                background: "var(--text)",
+                color: "var(--bg)",
+                fontFamily: "var(--font-syne)",
+              }}
             >
               Add DER Unit
             </button>
           </form>
+        </DashboardCard>
 
-          <div className="space-y-3 rounded-lg border border-slate-800 bg-slate-900/60 p-4">
-            <h2 className="text-sm font-semibold text-white">Simulate DER Dispatch</h2>
+        <DashboardCard title="Simulate DER Dispatch" colSpan="md:col-span-6">
+          <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs text-slate-400">Target DER Unit</label>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                  Target Unit
+                </label>
                 <select
                   value={selectedUnitId}
                   onChange={(e) => setSelectedUnitId(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                  className="h-8 w-full px-2.5"
                 >
                   <option value="">Select unit...</option>
                   {units.map((u) => (
@@ -173,34 +189,40 @@ export default function DERManagementPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-slate-400">Power (kW)</label>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                  Power (kW)
+                </label>
                 <input
                   type="number"
                   step="0.01"
                   min="0.01"
                   value={dispatchPower}
                   onChange={(e) => setDispatchPower(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                  className="h-8 w-full px-2.5 font-mono"
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-400">Duration (hours)</label>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                  Duration (h)
+                </label>
                 <input
                   type="number"
                   step="0.25"
                   min="0.25"
                   value={durationHours}
                   onChange={(e) => setDurationHours(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                  className="h-8 w-full px-2.5 font-mono"
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-400">Weather / Hour (Solar)</label>
-                <div className="mt-1 flex gap-2">
+                <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                  Weather / Hour
+                </label>
+                <div className="flex gap-2">
                   <select
                     value={weather}
                     onChange={(e) => setWeather(e.target.value)}
-                    className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-white"
+                    className="h-8 w-full px-2"
                   >
                     <option value="clear">Clear</option>
                     <option value="partly_cloudy">Partly Cloudy</option>
@@ -212,18 +234,22 @@ export default function DERManagementPage() {
                     max="23"
                     value={hourOfDay}
                     onChange={(e) => setHourOfDay(e.target.value)}
-                    className="w-16 rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-white"
+                    className="h-8 w-16 px-2 font-mono"
                   />
                 </div>
               </div>
             </div>
-
             <div className="flex flex-wrap gap-2">
               {selectedUnit?.unit_type === "solar" ? (
                 <button
                   type="button"
                   onClick={() => handleDispatch("solar_generation")}
-                  className="rounded bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500"
+                  className="h-8 rounded-lg px-3.5 text-xs font-bold transition-opacity hover:opacity-85"
+                  style={{
+                    background: "var(--text)",
+                    color: "var(--bg)",
+                    fontFamily: "var(--font-syne)",
+                  }}
                 >
                   Simulate Solar Generation
                 </button>
@@ -233,14 +259,25 @@ export default function DERManagementPage() {
                   <button
                     type="button"
                     onClick={() => handleDispatch("charge")}
-                    className="rounded bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-500"
+                    className="h-8 rounded-lg px-3.5 text-xs font-bold"
+                    style={{
+                      background: "var(--bg-3)",
+                      border: "1px solid var(--border-2)",
+                      color: "var(--text)",
+                      fontFamily: "var(--font-syne)",
+                    }}
                   >
                     Charge Battery
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDispatch("discharge")}
-                    className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+                    className="h-8 rounded-lg px-3.5 text-xs font-bold transition-opacity hover:opacity-85"
+                    style={{
+                      background: "var(--text)",
+                      color: "var(--bg)",
+                      fontFamily: "var(--font-syne)",
+                    }}
                   >
                     Discharge Battery
                   </button>
@@ -248,92 +285,122 @@ export default function DERManagementPage() {
               ) : null}
             </div>
           </div>
-        </div>
+        </DashboardCard>
 
         {error ? (
-          <div className="rounded-lg border border-rose-800 bg-rose-950/40 p-3 text-xs text-rose-300">
+          <div
+            className="col-span-1 md:col-span-12 rounded-xl p-3 text-[12px]"
+            style={{
+              background: "rgba(239, 68, 68, 0.08)",
+              border: "1px solid var(--danger)",
+              color: "var(--danger)",
+            }}
+          >
             {error}
           </div>
         ) : null}
 
-        {loading ? (
-          <p className="text-sm text-slate-400">Loading DER resources...</p>
-        ) : (
-          <>
-            <section className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-900/60">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-800 text-slate-400">
+        <DashboardCard
+          title="Registered DER Units"
+          subtitle={`${units.length} unit(s)`}
+          colSpan="md:col-span-12"
+          noPadding
+        >
+          {loading ? (
+            <p className="p-4 text-[12px] font-mono" style={{ color: "var(--text-3)" }}>
+              Loading DER units...
+            </p>
+          ) : units.length === 0 ? (
+            <div className="p-4">
+              <EmptyState
+                icon={<Sun className="w-5 h-5" />}
+                title="No DER units registered"
+                description="Register a simulated Solar PV array or Battery Storage unit above."
+              />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="orbit-table w-full text-left">
+                <thead>
                   <tr>
-                    <th className="px-4 py-2.5">Name</th>
-                    <th className="px-4 py-2.5">Type</th>
-                    <th className="px-4 py-2.5">Rated Power</th>
-                    <th className="px-4 py-2.5">Battery SoC / Cap</th>
-                    <th className="px-4 py-2.5">Status</th>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Rated Power</th>
+                    <th>Battery SoC / Cap</th>
+                    <th>Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody>
                   {units.map((u) => (
                     <tr key={u.id}>
-                      <td className="px-4 py-2.5 font-medium text-white">{u.name}</td>
-                      <td className="px-4 py-2.5 uppercase text-slate-300">{u.unit_type}</td>
-                      <td className="px-4 py-2.5 font-mono text-emerald-300">
+                      <td className="font-medium" style={{ color: "var(--text)" }}>
+                        {u.name}
+                      </td>
+                      <td className="uppercase font-mono text-[11px]">{u.unit_type}</td>
+                      <td className="font-mono" style={{ color: "var(--success)" }}>
                         {u.rated_power_kw} kW
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-slate-300">
+                      <td className="font-mono">
                         {u.unit_type === "battery"
                           ? `${u.state_of_charge_kwh} / ${u.battery_capacity_kwh ?? 0} kWh`
                           : "—"}
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td>
                         <StatusBadge status={u.status} />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </section>
+            </div>
+          )}
+        </DashboardCard>
 
-            <section className="rounded-lg border border-slate-800 bg-slate-900/60 p-4">
-              <h2 className="mb-3 text-sm font-semibold text-white">Dispatch History</h2>
-              {dispatches.length === 0 ? (
-                <p className="text-xs text-slate-400">No DER dispatches recorded yet.</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-800 text-slate-400">
-                      <tr>
-                        <th className="py-2 pr-4">Unit</th>
-                        <th className="py-2 pr-4">Action</th>
-                        <th className="py-2 pr-4">Requested (kW)</th>
-                        <th className="py-2 pr-4">Simulated (kWh)</th>
-                        <th className="py-2 pr-4">Status</th>
-                        <th className="py-2 pr-4">Safety Reason</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/70">
-                      {dispatches.map((d) => (
-                        <tr key={d.id}>
-                          <td className="py-2 pr-4 text-white">{d.der_unit_name}</td>
-                          <td className="py-2 pr-4 font-mono text-slate-300">{d.dispatch_type}</td>
-                          <td className="py-2 pr-4 font-mono text-slate-300">
-                            {d.requested_power_kw}
-                          </td>
-                          <td className="py-2 pr-4 font-mono text-emerald-300">
-                            {d.simulated_energy_kwh}
-                          </td>
-                          <td className="py-2 pr-4">
-                            <StatusBadge status={d.status} />
-                          </td>
-                          <td className="py-2 pr-4 text-slate-400">{d.safety_reason}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-          </>
-        )}
+        <DashboardCard
+          title="Dispatch History"
+          subtitle={`${dispatches.length} event(s)`}
+          colSpan="md:col-span-12"
+          noPadding
+        >
+          {dispatches.length === 0 ? (
+            <p className="p-4 text-[12px]" style={{ color: "var(--text-3)" }}>
+              No DER dispatches recorded yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="orbit-table w-full text-left">
+                <thead>
+                  <tr>
+                    <th>Unit</th>
+                    <th>Action</th>
+                    <th>Requested (kW)</th>
+                    <th>Simulated (kWh)</th>
+                    <th>Status</th>
+                    <th>Safety Reason</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dispatches.map((d) => (
+                    <tr key={d.id}>
+                      <td style={{ color: "var(--text)" }}>{d.der_unit_name}</td>
+                      <td className="font-mono">{d.dispatch_type}</td>
+                      <td className="font-mono">{d.requested_power_kw}</td>
+                      <td className="font-mono font-semibold" style={{ color: "var(--success)" }}>
+                        {d.simulated_energy_kwh}
+                      </td>
+                      <td>
+                        <StatusBadge status={d.status} />
+                      </td>
+                      <td className="text-[11px]" style={{ color: "var(--text-3)" }}>
+                        {d.safety_reason}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </DashboardCard>
       </div>
     </AppShell>
   );

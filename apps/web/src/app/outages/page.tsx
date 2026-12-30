@@ -1,8 +1,11 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { ShieldAlert } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
+import { DashboardCard } from "@/components/ui/DashboardCard";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { listFeeders } from "@/services/grid";
 import {
@@ -52,6 +55,7 @@ export default function OutagesPage() {
         description: description || "Simulated feeder fault",
       });
       setDescription("");
+      setSelectedFeederId("");
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to report fault.");
@@ -73,145 +77,190 @@ export default function OutagesPage() {
   }
 
   return (
-    <AppShell title="Outage Management">
-      <div className="space-y-6">
-        <form
-          onSubmit={handleSimulateFault}
-          className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-800 bg-slate-900/60 p-4"
-        >
-          <div>
-            <label className="block text-xs text-slate-400">Simulate Fault on Feeder</label>
-            <select
-              required
-              value={selectedFeederId}
-              onChange={(e) => setSelectedFeederId(e.target.value)}
-              className="mt-1 rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
+    <AppShell
+      title="Outage Management"
+      greeting="Fault Simulation · NetworkX BFS Correlation"
+    >
+      <div className="p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+        <DashboardCard title="Inject Simulated Feeder Fault" colSpan="md:col-span-12">
+          <form onSubmit={handleSimulateFault} className="flex flex-wrap items-end gap-3">
+            <div>
+              <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                Active Feeder
+              </label>
+              <select
+                required
+                value={selectedFeederId}
+                onChange={(e) => setSelectedFeederId(e.target.value)}
+                className="h-8 px-2.5 text-[12px]"
+              >
+                <option value="">Select active feeder...</option>
+                {feeders
+                  .filter((f) => f.status === "active")
+                  .map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.code} - {f.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                Severity
+              </label>
+              <select
+                value={severity}
+                onChange={(e) => setSeverity(e.target.value)}
+                className="h-8 px-2.5 text-[12px]"
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+              </select>
+            </div>
+
+            <div className="flex-1 min-w-[200px]">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--text-3)", fontFamily: "var(--font-syne)" }}>
+                Description
+              </label>
+              <input
+                type="text"
+                placeholder="Optional fault description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="h-8 w-full px-3 text-[12px]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={!selectedFeederId}
+              className="h-8 rounded-lg px-4 text-xs font-bold transition-opacity hover:opacity-85 disabled:opacity-40"
+              style={{
+                background: "var(--danger)",
+                color: "#ffffff",
+                fontFamily: "var(--font-syne)",
+              }}
             >
-              <option value="">Select active feeder...</option>
-              {feeders
-                .filter((f) => f.status === "active")
-                .map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.code} - {f.name}
-                  </option>
-                ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs text-slate-400">Severity</label>
-            <select
-              value={severity}
-              onChange={(e) => setSeverity(e.target.value)}
-              className="mt-1 rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
-            >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="critical">Critical</option>
-            </select>
-          </div>
-
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-xs text-slate-400">Description</label>
-            <input
-              type="text"
-              placeholder="Optional fault description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={!selectedFeederId}
-            className="rounded bg-rose-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-rose-600 disabled:opacity-50"
-          >
-            Simulate Fault
-          </button>
-        </form>
+              Simulate Fault
+            </button>
+          </form>
+        </DashboardCard>
 
         {error ? (
-          <div className="rounded-lg border border-rose-800 bg-rose-950/40 p-3 text-xs text-rose-300">
+          <div
+            className="col-span-1 md:col-span-12 rounded-xl p-3 text-[12px]"
+            style={{
+              background: "rgba(239, 68, 68, 0.08)",
+              border: "1px solid var(--danger)",
+              color: "var(--danger)",
+            }}
+          >
             {error}
           </div>
         ) : null}
 
-        {loading ? (
-          <p className="text-sm text-slate-400">Loading outages...</p>
-        ) : outages.length === 0 ? (
-          <p className="text-sm text-slate-400">No outages recorded.</p>
-        ) : (
-          <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-900/60">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800 text-slate-400">
-                <tr>
-                  <th className="px-4 py-2.5">ID</th>
-                  <th className="px-4 py-2.5">Faulted Asset</th>
-                  <th className="px-4 py-2.5">Region</th>
-                  <th className="px-4 py-2.5">Affected Customers</th>
-                  <th className="px-4 py-2.5">Detected At</th>
-                  <th className="px-4 py-2.5">Status</th>
-                  <th className="px-4 py-2.5">Details</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/70">
-                {outages.map((o) => (
-                  <tr key={o.id}>
-                    <td className="px-4 py-2.5 font-mono text-slate-300">#{o.id}</td>
-                    <td className="px-4 py-2.5 font-medium text-white">{o.target_label}</td>
-                    <td className="px-4 py-2.5 text-slate-300">{o.affected_region || "—"}</td>
-                    <td className="px-4 py-2.5 font-mono text-amber-300">
-                      {o.affected_customers_count}
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-400">
-                      {new Date(o.detected_at).toLocaleString()}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <StatusBadge status={o.status} />
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <button
-                        type="button"
-                        onClick={() => handleInspectAffected(o.id)}
-                        className="text-emerald-400 hover:underline"
-                      >
-                        {selectedOutageId === o.id ? "Hide Customers" : "View Customers"}
-                      </button>
-                    </td>
+        <DashboardCard
+          title="Recorded Outages"
+          subtitle={`${outages.length} event(s)`}
+          colSpan="md:col-span-12"
+          noPadding
+        >
+          {loading ? (
+            <p className="p-4 text-[12px] font-mono" style={{ color: "var(--text-3)" }}>
+              Loading outages...
+            </p>
+          ) : outages.length === 0 ? (
+            <div className="p-4">
+              <EmptyState
+                icon={<ShieldAlert className="w-5 h-5" />}
+                title="No outages recorded"
+                description="All active feeders are energized. Use the form above to simulate a synthetic feeder fault."
+              />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="orbit-table w-full text-left">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Faulted Asset</th>
+                    <th>Region</th>
+                    <th>Affected</th>
+                    <th>Detected At</th>
+                    <th>Status</th>
+                    <th>Details</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody>
+                  {outages.map((o) => (
+                    <tr key={o.id}>
+                      <td className="font-mono">#{o.id}</td>
+                      <td className="font-medium" style={{ color: "var(--text)" }}>
+                        {o.target_label}
+                      </td>
+                      <td>{o.affected_region || "—"}</td>
+                      <td className="font-mono font-semibold" style={{ color: "var(--warning)" }}>
+                        {o.affected_customers_count}
+                      </td>
+                      <td className="font-mono">
+                        {new Date(o.detected_at).toLocaleString()}
+                      </td>
+                      <td>
+                        <StatusBadge status={o.status} />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => handleInspectAffected(o.id)}
+                          className="text-[11px] font-semibold underline-offset-2 hover:underline"
+                          style={{ color: "var(--text)" }}
+                        >
+                          {selectedOutageId === o.id ? "Hide" : "View Customers"}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </DashboardCard>
 
         {selectedOutageId !== null ? (
-          <section className="rounded-lg border border-slate-800 bg-slate-900/60 p-4">
-            <h2 className="mb-3 text-sm font-semibold text-white">
-              Affected Customers — Outage #{selectedOutageId}
-            </h2>
+          <DashboardCard
+            title={`Affected Customers — Outage #${selectedOutageId}`}
+            subtitle={`${affectedCustomers.length} de-energized`}
+            colSpan="md:col-span-12"
+          >
             {affectedCustomers.length === 0 ? (
-              <p className="text-xs text-slate-400">
-                No customers lost energization (alternative path available or no customers attached).
+              <p className="text-[12px]" style={{ color: "var(--text-3)" }}>
+                No customers lost energization (alternate closed tie path available or no customers attached).
               </p>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {affectedCustomers.map((c) => (
                   <div
                     key={c.customer_id}
-                    className="rounded border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs"
+                    className="rounded-lg p-2.5"
+                    style={{
+                      background: "var(--bg-2)",
+                      border: "1px solid var(--border)",
+                    }}
                   >
-                    <p className="font-medium text-slate-200">{c.display_name}</p>
-                    <p className="font-mono text-slate-400">
-                      {c.customer_number} • {c.transformer_code} ({c.customer_category})
+                    <p className="text-[12px] font-medium" style={{ color: "var(--text)" }}>
+                      {c.display_name}
+                    </p>
+                    <p className="font-mono text-[10px]" style={{ color: "var(--text-3)" }}>
+                      {c.customer_number} · {c.transformer_code} ({c.customer_category})
                     </p>
                   </div>
                 ))}
               </div>
             )}
-          </section>
+          </DashboardCard>
         ) : null}
       </div>
     </AppShell>

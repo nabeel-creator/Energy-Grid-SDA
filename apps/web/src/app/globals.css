@@ -1,3 +1,182 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    --bg:           #000000;
+    --bg-1:         #0a0a0a;
+    --bg-2:         #111111;
+    --bg-3:         #1a1a1a;
+    --border:       rgba(255, 255, 255, 0.11);
+    --border-2:     rgba(255, 255, 255, 0.18);
+    --text:         #f4f4f5;
+    --text-2:       #b8b8b8;
+    --text-3:       #787878;
+    --accent:       #ffffff;
+    --success:      #22c55e;
+    --danger:       #ef4444;
+    --warning:      #f97316;
+    --sidebar-w:    56px;
+    --top-h:        34px;
+    --radius:       8px;
+    --radius-lg:    12px;
+    --logo-filter:  brightness(0) invert(1);
+    --grid-line:    rgba(255, 255, 255, 0.04);
+  }
+
+  :root.light {
+    --bg:           #f8fafc;
+    --bg-1:         #ffffff;
+    --bg-2:         #dfedf9;
+    --bg-3:         #d6dfeb;
+    --border:       rgba(4, 6, 11, 0.08);
+    --border-2:     rgba(9, 13, 24, 0.15);
+    --text:         #0a0f1c;
+    --text-2:       #262f3c;
+    --text-3:       #545c67;
+    --accent:       #0f172a;
+    --success:      #16a34a;
+    --danger:       #dc2626;
+    --warning:      #ea580c;
+    --logo-filter:  none;
+    --grid-line:    rgba(9, 13, 24, 0.05);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html,
+  body {
+    height: 100%;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-dm-sans), "Inter", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  @media (min-width: 768px) {
+    html,
+    body {
+      font-size: 13px;
+    }
+  }
+
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--bg-3);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #333;
+  }
+
+  *:focus-visible {
+    outline: 1.5px solid var(--border-2);
+    outline-offset: 2px;
+  }
+
+  input,
+  textarea,
+  select {
+    background-color: var(--bg-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    outline: none;
+    border-color: var(--border-2);
+    background-color: var(--bg-3);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-3);
+  }
+}
+
+@layer utilities {
+  .border-subtle {
+    border-color: var(--border);
+  }
+
+  .border-default {
+    border-color: var(--border-2);
+  }
+
+  .font-syne {
+    font-family: var(--font-syne), system-ui, sans-serif;
+  }
+
+  .font-mono {
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+  }
+
+  .app-main {
+    padding: 0 0 calc(env(safe-area-inset-bottom) + 5.5rem) 0;
+  }
+
+  @media (min-width: 768px) {
+    .app-main {
+      padding-left: calc(var(--sidebar-w) + 8px);
+      padding-right: 0;
+      padding-bottom: 24px;
+    }
+  }
+
+  .blueprint-grid {
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .orbit-table th {
+    font-family: var(--font-syne), system-ui, sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    padding: 8px 12px;
+    white-space: nowrap;
+  }
+
+  .orbit-table td {
+    padding: 8px 12px;
+    color: var(--text-2);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .orbit-table tbody tr {
+    transition: background-color 150ms ease;
+  }
+
+  .orbit-table tbody tr:hover {
+    background-color: var(--bg-2);
+  }
+}
